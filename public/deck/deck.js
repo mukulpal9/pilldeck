@@ -680,30 +680,117 @@
     }
   }, { passive: true });
 
-  // Screen Wake Lock
+  // Screen Wake Lock with plain-HTTP silent video fallback (works on Android Chrome / Samsung Internet / iOS Safari without HTTPS)
+  const keepAwake = (() => {
+    let sentinel = null;
+    let video = null;
+    let canvasTimer = null;
+    let active = false;
+    let holders = new Set();
+
+    function ensureVideo() {
+      if (video) return video;
+      const c = document.createElement('canvas');
+      c.width = 16;
+      c.height = 16;
+      const ctx = c.getContext('2d');
+      let flip = false;
+      const draw = () => {
+        flip = !flip;
+        ctx.fillStyle = flip ? '#000000' : '#010101';
+        ctx.fillRect(0, 0, 16, 16);
+      };
+      draw();
+      if (!c.captureStream) return null;
+      const v = document.createElement('video');
+      v.muted = true;
+      v.loop = true;
+      v.playsInline = true;
+      v.setAttribute('playsinline', '');
+      v.setAttribute('muted', '');
+      v.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0.001;pointer-events:none;left:-10px;top:-10px;';
+      v.srcObject = c.captureStream(1);
+      document.body.appendChild(v);
+      video = v;
+      canvasTimer = setInterval(draw, 1000);
+      return v;
+    }
+
+    async function enable() {
+      if ('wakeLock' in navigator) {
+        try {
+          if (!sentinel) {
+            sentinel = await navigator.wakeLock.request('screen');
+            sentinel.addEventListener('release', () => {
+              sentinel = null;
+              if (holders.size === 0) active = false;
+              syncBtn();
+            });
+          }
+          active = true;
+          syncBtn();
+          return 'native';
+        } catch {}
+      }
+      // Fallback for plain http:// LAN IPs where navigator.wakeLock is disabled
+      try {
+        const v = ensureVideo();
+        if (v) {
+          await v.play();
+          active = true;
+          syncBtn();
+          return 'fallback';
+        }
+      } catch {}
+      return null;
+    }
+
+    async function disable() {
+      if (sentinel) {
+        try { await sentinel.release(); } catch {}
+        sentinel = null;
+      }
+      if (video) {
+        try { video.pause(); } catch {}
+      }
+      active = false;
+      syncBtn();
+    }
+
+    function syncBtn() {
+      el.wakeBtn.classList.toggle('active', active || holders.has('user'));
+    }
+
+    return {
+      isActive: () => active,
+      async acquire(owner) {
+        holders.add(owner);
+        const mode = await enable();
+        if (!mode && holders.size === 1) holders.delete(owner);
+        syncBtn();
+        return mode;
+      },
+      async release(owner) {
+        holders.delete(owner);
+        if (holders.size === 0) await disable();
+        else syncBtn();
+      },
+      has(owner) {
+        return holders.has(owner);
+      },
+    };
+  })();
+
   async function toggleWakeLock() {
-    if (!('wakeLock' in navigator)) {
-      showToast('Keep-awake is not supported in this browser');
+    if (keepAwake.has('user')) {
+      await keepAwake.release('user');
+      showToast('Screen sleep allowed');
       return;
     }
-    try {
-      if (state.wakeLock) {
-        await state.wakeLock.release();
-        state.wakeLock = null;
-        el.wakeBtn.classList.remove('active');
-        showToast('Screen sleep allowed');
-      } else {
-        state.wakeLock = await navigator.wakeLock.request('screen');
-        el.wakeBtn.classList.add('active');
-        state.wakeLock.addEventListener('release', () => {
-          state.wakeLock = null;
-          el.wakeBtn.classList.remove('active');
-        });
-        showToast('Screen will stay awake');
-      }
-    } catch {
-      showToast('Could not enable keep-awake');
-    }
+    const mode = await keepAwake.acquire('user');
+    if (mode === 'native') showToast('Screen will stay awake');
+    else if (mode === 'fallback') showToast('Keep-awake ON (HTTP fallback mode)');
+    else showToast('Could not enable keep-awake — raise phone Screen Timeout');
   }
   el.wakeBtn.addEventListener('click', toggleWakeLock);
 
@@ -895,13 +982,8 @@
       });
     }, 120000);
 
-    // Auto-keep screen awake while clock is open
-    if (!state.wakeLock && !clockState.tempWakeLock && 'wakeLock' in navigator) {
-      try {
-        clockState.tempWakeLock = await navigator.wakeLock.request('screen');
-        clockState.tempWakeLock.addEventListener('release', () => { clockState.tempWakeLock = null; });
-      } catch {}
-    }
+    // Auto-keep screen awake while clock is open (supports plain HTTP fallback!)
+    keepAwake.acquire('clock').catch(() => {});
   }
 
   function closeClockOverlay() {
@@ -909,10 +991,7 @@
     el.clockOverlay.hidden = true;
     clearInterval(clockState.clockTimer);
     clearInterval(clockState.shiftTimer);
-    if (clockState.tempWakeLock) {
-      try { clockState.tempWakeLock.release(); } catch {}
-      clockState.tempWakeLock = null;
-    }
+    keepAwake.release('clock').catch(() => {});
   }
 
   el.clockBtn.addEventListener('click', () => { vibrate(10); openClockOverlay('clock'); });
@@ -1235,12 +1314,8 @@
       }
     }).catch(() => {});
 
-    if (!state.wakeLock && !saverState.tempWakeLock && 'wakeLock' in navigator) {
-      try {
-        saverState.tempWakeLock = await navigator.wakeLock.request('screen');
-        saverState.tempWakeLock.addEventListener('release', () => { saverState.tempWakeLock = null; });
-      } catch {}
-    }
+    // Auto-keep screen awake while screensaver is open (supports plain HTTP fallback!)
+    keepAwake.acquire('saver').catch(() => {});
   }
 
   function closeSaverOverlay() {
@@ -1253,10 +1328,7 @@
       if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
       if (document.fullscreenElement === el.saverOverlay) document.exitFullscreen().catch(() => {});
     } catch {}
-    if (saverState.tempWakeLock) {
-      try { saverState.tempWakeLock.release(); } catch {}
-      saverState.tempWakeLock = null;
-    }
+    keepAwake.release('saver').catch(() => {});
   }
 
   async function enterSaverFullscreen() {
