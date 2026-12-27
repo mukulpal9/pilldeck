@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pilldeck — Wireless Phone Stream Deck for Windows</title>
+  <meta name="description" content="Turn any phone into a local Wi-Fi Neobrutalist Stream Deck for Windows 10/11 with live OBS WebSocket v5, Audio Output Switcher, Brightness & Volume, OLED Clock, Lofi Rain Screensaver, and File Transfer.">
+  <meta name="theme-color" content="#f6f0df">
+  <link rel="icon" type="image/png" href="logo.png">
+  <style>
+    :root, [data-theme="light"] {
+      --bg: #f6f0df;
+      --surface: #fffdf7;
+      --elev: #ffffff;
+      --panel: #fbf6e8;
+      --dot: rgba(17, 17, 17, 0.14);
+      --ink: #111111;
+      --shadow: #111111;
+      --muted: #52525b;
+      --yellow: #facc15;
+      --blue: #3b82f6;
+      --green: #22c55e;
+      --purple: #a855f7;
+      --coral: #ff5c5c;
+      --crimson: #8f0024;
+    }
+    [data-theme="dark"] {
+      --bg: #131318;
+      --surface: #1b1b22;
+      --elev: #23232d;
+      --panel: #18181f;
+      --dot: rgba(244, 239, 225, 0.11);
+      --ink: #f4efe1;
+      --shadow: #000000;
+      --muted: #a1a1aa;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: 'Space Grotesk', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--dot) 1.5px, transparent 1.5px);
+      background-size: 20px 20px;
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    a { color: inherit; }
+    button { font-family: inherit; color: inherit; cursor: pointer; }
+
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 44px;
+      padding: 0 18px;
+      border-radius: 11px;
+      border: 2.5px solid var(--ink);
+      background: var(--elev);
+      font-size: 14px;
+      font-weight: 800;
+      text-decoration: none;
+      box-shadow: 3px 3px 0 var(--shadow);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--shadow); }
+    .btn:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--shadow); }
+    .btn-primary { background: var(--yellow); color: #111111; }
+    .btn-blue { background: var(--blue); color: #ffffff; }
+    .btn-sm { height: 34px; padding: 0 12px; font-size: 12.5px; }
+
+    /* Nav */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--surface);
+      border-bottom: 3px solid var(--ink);
+    }
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      height: 66px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+    .brand-logo-wrap {
+      width: 68px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .brand-logo-wrap img {
+      width: 76px;
+      height: 76px;
+      object-fit: contain;
+    }
+    [data-theme="dark"] .brand-logo-wrap img,
+    [data-theme="dark"] .hero-logo {
+      filter: drop-shadow(0 0 1px #f4efe1) drop-shadow(0 0 1px #f4efe1);
+    }
+    .brand-name { font-size: 20px; font-weight: 900; letter-spacing: -0.03em; }
+    .nav-actions { display: flex; align-items: center; gap: 8px; }
+
+    /* Hero */
+    .hero {
+      padding: 52px 0 40px;
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 36px;
+      align-items: center;
+    }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 11px;
+      border-radius: 999px;
+      border: 2px solid var(--ink);
+      background: var(--elev);
+      font-size: 11.5px;
+      font-weight: 800;
+      box-shadow: 2px 2px 0 var(--shadow);
+    }
+    .tag-green { background: var(--green); color: #111111; }
+    .tag-yellow { background: var(--yellow); color: #111111; }
+    .hero-logo {
+      width: 116px;
+      height: auto;
+      display: block;
+      margin: -18px 0 -10px -8px;
+    }
+    h1 {
+      margin: 0 0 14px;
+      font-size: clamp(34px, 5vw, 54px);
+      font-weight: 900;
+      line-height: 1.02;
+      letter-spacing: -0.035em;
+    }
+    .lead {
+      margin: 0 0 24px;
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--muted);
+      max-width: 520px;
+    }
+    .hero-ctas { display: flex; flex-wrap: wrap; gap: 12px; }
+    .hero-note {
+      margin-top: 16px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    /* Interactive Demo Phone */
+    .phone-demo {
+      position: relative;
+      background: var(--panel);
+      border: 3px solid var(--ink);
+      border-radius: 26px;
+      padding: 14px;
+      box-shadow: 7px 7px 0 var(--shadow);
+      max-width: 410px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .demo-banner {
+      position: absolute;
+      top: -13px;
+      right: 16px;
+      background: var(--coral);
+      color: #ffffff;
+      border: 2px solid #111111;
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 10.5px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      box-shadow: 2px 2px 0 #111111;
+    }
+    .pd-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      background: var(--elev);
+      border: 2px solid var(--ink);
+      border-radius: 12px;
+      margin-bottom: 8px;
+      font-size: 13px;
+      font-weight: 900;
+    }
+    .pd-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--green);
+      border: 1.5px solid var(--ink);
+      margin-right: 6px;
+    }
+    .pd-page-switch { display: flex; gap: 5px; }
+    .pd-page-dot {
+      width: 9px; height: 9px; border-radius: 99px; border: 1.5px solid var(--ink);
+      background: transparent; padding: 0;
+    }
+    .pd-page-dot.active { width: 22px; background: var(--yellow); }
+    .pd-quick {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .pd-qbtn {
+      height: 32px;
+      border-radius: 9px;
+      border: 2px solid var(--ink);
+      background: var(--elev);
+      font-size: 11.5px;
+      font-weight: 800;
+      box-shadow: 2px 2px 0 var(--shadow);
+    }
+    .pd-qbtn.saver { background: var(--purple); color: #ffffff; }
+    .pd-qbtn.files { background: var(--yellow); color: #111111; }
+    .pd-qbtn:active { transform: translate(2px, 2px); box-shadow: none; }
+    .pd-slider {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 2px solid var(--ink);
+      background: var(--elev);
+      margin-bottom: 7px;
+      font-size: 11.5px;
+      font-weight: 800;
+    }
+    .pd-slider input { flex: 1; accent-color: var(--blue); cursor: pointer; }
+    .pd-slider input.bright { accent-color: var(--yellow); }
+    .pd-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+      margin-top: 9px;
+    }
+    .pd-key {
+      position: relative;
+      height: 76px;
+      border-radius: 12px;
+      border: 2.5px solid var(--ink);
+      background: var(--elev);
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 4px;
+      box-shadow: 3px 3px 0 var(--shadow);
+      font-size: 11px;
+      font-weight: 800;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .pd-key:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--shadow); }
+    .pd-key .ico { font-size: 20px; line-height: 1; }
+    .pd-key.is-live::after {
+      content: 'LIVE';
+      position: absolute;
+      top: 4px; right: 4px;
+      font-size: 7.5px; font-weight: 900;
+      padding: 1px 4px; border-radius: 4px;
+      border: 1.5px solid #111111;
+      background: var(--green); color: #111111;
+    }
+    .pd-key.is-rec::after {
+      content: 'REC';
+      position: absolute;
+      top: 4px; right: 4px;
+      font-size: 7.5px; font-weight: 900;
+      padding: 1px 4px; border-radius: 4px;
+      border: 1.5px solid #111111;
+      background: #ef4444; color: #ffffff;
+    }
+    .demo-toast {
+      margin-top: 10px;
+      min-height: 28px;
+      border-radius: 8px;
+      border: 2px solid var(--ink);
+      background: var(--yellow);
+      color: #111111;
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 10px;
+      text-align: center;
+    }
+
+    /* Sections */
+    section { padding: 38px 0; }
+    .sec-title {
+      margin: 0 0 8px;
+      font-size: clamp(24px, 3.6vw, 34px);
+      font-weight: 900;
+      letter-spacing: -0.025em;
+    }
+    .sec-sub { margin: 0 0 24px; color: var(--muted); font-weight: 600; font-size: 15px; }
+
+    .feat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .card {
+      background: var(--surface);
+      border: 2.5px solid var(--ink);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 4px 4px 0 var(--shadow);
+    }
+    .card-ico {
+      width: 40px; height: 40px;
+      border-radius: 10px;
+      border: 2px solid var(--ink);
+      background: var(--yellow);
+      color: #111111;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+      margin-bottom: 12px;
+      box-shadow: 2px 2px 0 var(--shadow);
+    }
+    .card h3 { margin: 0 0 6px; font-size: 16px; font-weight: 900; }
+    .card p { margin: 0; font-size: 13.5px; color: var(--muted); font-weight: 600; }
+
+    /* Quick start */
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .step-num {
+      display: inline-flex;
+      width: 28px; height: 28px;
+      align-items: center; justify-content: center;
+      border-radius: 8px;
+      border: 2px solid var(--ink);
+      background: var(--blue); color: #ffffff;
+      font-size: 13px; font-weight: 900;
+      margin-bottom: 10px;
+    }
+    pre {
+      margin: 10px 0 0;
+      padding: 12px;
+      border-radius: 10px;
+      border: 2px solid var(--ink);
+      background: #131318;
+      color: #f4efe1;
+      font-size: 12px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, 'Cascadia Code', monospace;
+    }
+    .note-box {
+      margin-top: 18px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 2.5px solid var(--ink);
+      background: var(--surface);
+      box-shadow: 3px 3px 0 var(--shadow);
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    /* Demo Overlay (Clock & Lofi Rain) */
+    .demo-overlay {
+      position: fixed; inset: 0; z-index: 100;
+      background: #000000; color: #ffffff;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 20px; text-align: center;
+      overflow: hidden;
+    }
+    .demo-overlay.is-rain {
+      background:
+        radial-gradient(circle at 75% 24%, rgba(251, 191, 36, 0.24) 0%, transparent 42%),
+        radial-gradient(circle at 22% 72%, rgba(99, 102, 241, 0.28) 0%, transparent 48%),
+        linear-gradient(155deg, #0b1026 0%, #192044 45%, #2b1f3d 100%);
+    }
+    .demo-overlay canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .ov-time {
+      position: relative; z-index: 2;
+      font-size: clamp(46px, 14vw, 150px);
+      font-weight: 800; letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+    }
+    .ov-date { position: relative; z-index: 2; font-size: 18px; opacity: 0.65; text-transform: uppercase; letter-spacing: 0.08em; margin-top: 8px; }
+    .ov-hint { position: relative; z-index: 2; margin-top: 26px; font-size: 12px; opacity: 0.55; }
+
+    footer {
+      border-top: 3px solid var(--ink);
+      background: var(--surface);
+      padding: 22px 0;
+      margin-top: 28px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .foot-inner {
+      display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 12px;
+    }
+
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; padding-top: 32px; }
+      .feat-grid, .steps { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 580px) {
+      .feat-grid, .steps { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="container nav-inner">
+      <a href="#" class="brand">
+        <span class="brand-logo-wrap"><img src="logo.png" alt="Pilldeck"></span>
+        <span class="brand-name">Pilldeck</span>
+      </a>
+      <div class="nav-actions">
+        <button type="button" class="btn btn-sm" id="themeToggle" aria-label="Toggle light/dark mode">Dark</button>
+        <a href="https://github.com/mukulpal9/pilldeck" class="btn btn-primary btn-sm" target="_blank" rel="noopener">GitHub Repo</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <!-- Hero -->
+    <header class="hero">
+      <div>
+        <div class="badge-row">
+          <span class="tag tag-green">100% Free &amp; Open Source</span>
+          <span class="tag tag-yellow">Local Wi-Fi &bull; Zero Cloud</span>
+          <span class="tag">Windows 10 / 11</span>
+        </div>
+        <img class="hero-logo" src="logo.png" alt="Pilldeck Logo">
+        <h1>Turn your phone into a real Stream Deck.</h1>
+        <p class="lead">A tactile Neobrutalist wireless control pad for Windows with a live drag-and-drop Studio editor, OBS WebSocket v5, Audio Output Switcher, Brightness &amp; Volume sliders, OLED Clock, Lofi Rain Screensaver, and Phone ↔ PC File Transfer.</p>
+        <div class="hero-ctas">
+          <a href="https://github.com/mukulpal9/pilldeck" class="btn btn-primary" target="_blank" rel="noopener">Get on GitHub</a>
+          <a href="#quickstart" class="btn btn-blue">Quick Start</a>
+          <a href="#features" class="btn">All Features</a>
+        </div>
+        <div class="hero-note">MIT Licensed &bull; Requires Windows 10/11 + Node.js 18+ &bull; No app store install needed</div>
+      </div>
+
+      <!-- Interactive Live Phone Deck Demo -->
+      <div class="phone-demo" aria-label="Interactive Pilldeck Demo">
+        <span class="demo-banner">Interactive Demo</span>
+        <div class="pd-top">
+          <span><span class="pd-dot"></span><span id="demoPageTitle">Main Deck</span></span>
+          <div class="pd-page-switch">
+            <button type="button" class="pd-page-dot active" data-page="0" aria-label="Main Deck"></button>
+            <button type="button" class="pd-page-dot" data-page="1" aria-label="Streamer Deck"></button>
+          </div>
+        </div>
+        <div class="pd-quick">
+          <button type="button" class="pd-qbtn" id="demoClockBtn">Clock</button>
+          <button type="button" class="pd-qbtn saver" id="demoSaverBtn">Screensaver</button>
+          <button type="button" class="pd-qbtn files" id="demoFilesBtn">Files</button>
+        </div>
+        <div class="pd-slider">
+          <span>VOL</span>
+          <input type="range" id="demoVol" min="0" max="100" value="64">
+          <span id="demoVolVal">64%</span>
+        </div>
+        <div class="pd-slider">
+          <span>BRI</span>
+          <input type="range" id="demoBri" class="bright" min="0" max="100" value="72">
+          <span id="demoBriVal">72%</span>
+        </div>
+        <div class="pd-grid" id="demoGrid"></div>
+        <div class="demo-toast" id="demoToast">Tap any button, slider, Clock, or Screensaver!</div>
+      </div>
+    </header>
+
+    <!-- Features -->
+    <section id="features">
+      <h2 class="sec-title">Built for desks, streams &amp; old phones</h2>
+      <p class="sec-sub">Everything runs locally on your own Wi-Fi network — fast, private, and customizable in seconds.</p>
+      <div class="feat-grid">
+        <div class="card">
+          <div class="card-ico">🎛️</div>
+          <h3>Volume, Brightness &amp; Audio Out</h3>
+          <p>Instant Windows Core Audio volume + mute, laptop screen brightness via WMI, and one-tap Speakers ↔ Headphones switching with live badges.</p>
+        </div>
+        <div class="card">
+          <div class="card-ico" style="background:#a855f7;color:#fff">🎥</div>
+          <h3>OBS WebSocket v5 Ready</h3>
+          <p>One-click Streamer Deck page with live LIVE / REC / ON AIR scene indicators, Replay Buffer clips, input mute toggles, and safety tap-twice confirm.</p>
+        </div>
+        <div class="card">
+          <div class="card-ico" style="background:#3b82f6;color:#fff">🧩</div>
+          <h3>Visual Studio Editor</h3>
+          <p>Localhost-only editor with Undo/Redo, cross-page drag-and-drop (Android home screen style), 32-app vector icon pack, emojis, and custom images.</p>
+        </div>
+        <div class="card">
+          <div class="card-ico" style="background:#111;color:#fff">🕒</div>
+          <h3>OLED Clock &amp; Stopwatch</h3>
+          <p>Pure-black distraction-free desk clock with full-size <code>HH:MM:SS AM/PM</code>, stopwatch laps, wake lock, and single-tap time exit.</p>
+        </div>
+        <div class="card">
+          <div class="card-ico" style="background:#06b6d4">🌧️</div>
+          <h3>Lofi Rain Screensaver</h3>
+          <p>Fullscreen landscape animated rain scene plus offline phone gallery uploads (photos, GIFs, live images, looping MP4s) with Fill / Fit toggle.</p>
+        </div>
+        <div class="card">
+          <div class="card-ico" style="background:#22c55e">📁</div>
+          <h3>Local File Transfer</h3>
+          <p>Send files Phone ↔ PC directly into <code>Downloads\Pilldeck</code> (up to 150 MB) with instant WebSocket sync and one-click Open Folder.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Start -->
+    <section id="quickstart">
+      <h2 class="sec-title">Run locally in 60 seconds</h2>
+      <p class="sec-sub">GitHub Pages hosts this preview site only — Pilldeck itself runs straight on your Windows PC.</p>
+      <div class="steps">
+        <div class="card">
+          <span class="step-num">1</span>
+          <h3>Clone &amp; install</h3>
+          <p>Requires Windows 10/11 and Node.js 18+.</p>
+          <pre>git clone https://github.com/mukulpal9/pilldeck.git
+cd pilldeck
+npm install</pre>
+        </div>
+        <div class="card">
+          <span class="step-num">2</span>
+          <h3>Start Pilldeck</h3>
+          <p>Double-click <strong>start.bat</strong> or run:</p>
+          <pre>npm start</pre>
+          <p style="margin-top:8px">Studio opens at <code>localhost:3840/studio</code>.</p>
+        </div>
+        <div class="card">
+          <span class="step-num">3</span>
+          <h3>Scan QR on phone</h3>
+          <p>Click <strong>Connect Phone</strong> and scan the QR code on the same Wi-Fi. Add to Home Screen for fullscreen!</p>
+        </div>
+      </div>
+      <div class="note-box">
+        <strong>Security built in:</strong> Pilldeck Studio is locked strictly to <code>localhost</code>, cross-origin CSRF requests are blocked, pairing PINs are rate-limited (6-digit default on new installs), and everything runs locally on your home Wi-Fi with zero cloud servers.
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container foot-inner">
+      <span>Pilldeck &bull; MIT License</span>
+      <span>Made for Windows 10/11 &bull; <a href="https://github.com/mukulpal9/pilldeck" target="_blank" rel="noopener">github.com/mukulpal9/pilldeck</a></span>
+    </div>
+  </footer>
+
+  <!-- Demo Overlay (OLED Clock / Lofi Rain) -->
+  <div class="demo-overlay" id="demoOverlay" hidden>
+    <canvas id="rainCanvas"></canvas>
+    <div class="ov-time" id="ovTime">00:00:00 AM</div>
+    <div class="ov-date" id="ovDate">Sun, Dec 27</div>
+    <div class="ov-hint">Tap the time anywhere to return to demo</div>
+  </div>
+
+  <script>
+    (() => {
+      const themeBtn = document.getElementById('themeToggle');
+      const applyTheme = (t) => {
+        document.documentElement.setAttribute('data-theme', t);
+        themeBtn.textContent = t === 'dark' ? 'Light' : 'Dark';
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', t === 'dark' ? '#131318' : '#f6f0df');
+      };
+      themeBtn.addEventListener('click', () => {
+        applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+      });
+
+      const toastEl = document.getElementById('demoToast');
+      const toast = (m) => { toastEl.textContent = m; };
+      let output = 'Speakers';
+      let isLive = false;
+      let isRec = false;
+
+      const pages = [
+        {
+          name: 'Main Deck',
+          keys: [
+            { ico: '⏮️', label: 'Prev', bg: '', act: () => toast('Previous track (media key)') },
+            { ico: '⏯️', label: 'Play / Pause', bg: '#22c55e', fg: '#111', act: () => toast('Toggled play / pause!') },
+            { ico: '⏭️', label: 'Next', bg: '', act: () => toast('Next track (media key)') },
+            { ico: '📸', label: 'Screenshot', bg: '#facc15', fg: '#111', act: () => toast('Triggered Win+Shift+S') },
+            { ico: '🎧', label: 'Audio Out', bg: '#a855f7', fg: '#fff', badge: () => 'is-live', act: () => { output = output === 'Speakers' ? 'Headphones' : 'Speakers'; toast(`Output → ${output}`); } },
+            { ico: '🔒', label: 'Lock PC', bg: '#ff5c5c', fg: '#fff', act: () => toast('Safety confirm: tap twice to lock PC') },
+          ],
+        },
+        {
+          name: 'Streamer Deck',
+          keys: [
+            { ico: '🔴', label: 'Go Live', bg: '#ef4444', fg: '#fff', badge: () => isLive ? 'is-live' : '', act: () => { isLive = !isLive; toast(isLive ? 'OBS Stream: LIVE!' : 'OBS Stream stopped'); renderPage(); } },
+            { ico: '⏺️', label: 'Record', bg: '#fb923c', fg: '#111', badge: () => isRec ? 'is-rec' : '', act: () => { isRec = !isRec; toast(isRec ? 'OBS Recording started' : 'OBS Recording saved'); renderPage(); } },
+            { ico: '🎬', label: 'Save Clip', bg: '#facc15', fg: '#111', act: () => toast('Saved OBS Replay Buffer clip!') },
+            { ico: '🎙️', label: 'Mute Mic', bg: '', act: () => toast('Toggled Mic mute (Ctrl+Shift+M)') },
+            { ico: '💬', label: 'Discord', bg: '#5865f2', fg: '#fff', act: () => toast('Launched Discord') },
+            { ico: '🎵', label: 'Spotify', bg: '#1db954', fg: '#111', act: () => toast('Launched Spotify') },
+          ],
+        },
+      ];
+
+      let curPage = 0;
+      const grid = document.getElementById('demoGrid');
+      const title = document.getElementById('demoPageTitle');
+      const dots = document.querySelectorAll('.pd-page-dot');
+
+      function renderPage() {
+        const p = pages[curPage];
+        title.textContent = p.name;
+        dots.forEach((d, i) => d.classList.toggle('active', i === curPage));
+        grid.innerHTML = '';
+        p.keys.forEach((k) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'pd-key ' + (k.badge ? k.badge() : '');
+          if (k.bg) btn.style.background = k.bg;
+          if (k.fg) btn.style.color = k.fg;
+          btn.innerHTML = `<span class="ico">${k.ico}</span><span>${k.label}</span>`;
+          btn.addEventListener('click', k.act);
+          grid.appendChild(btn);
+        });
+      }
+      dots.forEach((d) => d.addEventListener('click', () => { curPage = Number(d.dataset.page); renderPage(); }));
+      renderPage();
+
+      const vol = document.getElementById('demoVol');
+      const volVal = document.getElementById('demoVolVal');
+      vol.addEventListener('input', () => { volVal.textContent = vol.value + '%'; toast(`PC Volume → ${vol.value}%`); });
+      const bri = document.getElementById('demoBri');
+      const briVal = document.getElementById('demoBriVal');
+      bri.addEventListener('input', () => { briVal.textContent = bri.value + '%'; toast(`Screen Brightness → ${bri.value}%`); });
+      document.getElementById('demoFilesBtn').addEventListener('click', () => toast('File Transfer sends Phone ↔ PC Downloads\\Pilldeck'));
+
+      // Overlay Clock & Lofi Rain demo
+      const ov = document.getElementById('demoOverlay');
+      const ovTime = document.getElementById('ovTime');
+      const ovDate = document.getElementById('ovDate');
+      const canvas = document.getElementById('rainCanvas');
+      let timer = null, raf = null, drops = [];
+
+      const pad = (n) => String(n).padStart(2, '0');
+      function tickTime() {
+        const now = new Date();
+        let h = now.getHours();
+        const ap = h >= 12 ? 'PM' : 'AM';
+        h = h % 12 || 12;
+        ovTime.textContent = `${pad(h)}:${pad(now.getMinutes())}:${pad(now.getSeconds())} ${ap}`;
+        ovDate.textContent = now.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+      }
+      function startRain() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        drops = Array.from({ length: 90 }, () => ({
+          x: Math.random() * canvas.width * 1.2,
+          y: Math.random() * canvas.height,
+          len: 14 + Math.random() * 20,
+          speed: 5 + Math.random() * 5,
+          a: 0.14 + Math.random() * 0.24,
+        }));
+        const ctx = canvas.getContext('2d');
+        const loop = () => {
+          if (ov.hidden || !ov.classList.contains('is-rain')) return;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.lineCap = 'round'; ctx.lineWidth = 1.2;
+          for (const d of drops) {
+            ctx.strokeStyle = `rgba(210,225,255,${d.a})`;
+            ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - d.len * 0.24, d.y + d.len); ctx.stroke();
+            d.x -= d.speed * 0.24; d.y += d.speed;
+            if (d.y > canvas.height + 30) { d.x = Math.random() * canvas.width * 1.25; d.y = -30; }
+          }
+          raf = requestAnimationFrame(loop);
+        };
+        loop();
+      }
+      function openOv(rain) {
+        ov.classList.toggle('is-rain', rain);
+        ov.hidden = false;
+        tickTime();
+        timer = setInterval(tickTime, 1000);
+        if (rain) startRain();
+        else canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+      }
+      function closeOv() {
+        ov.hidden = true;
+        clearInterval(timer);
+        cancelAnimationFrame(raf);
+      }
+      document.getElementById('demoClockBtn').addEventListener('click', () => openOv(false));
+      document.getElementById('demoSaverBtn').addEventListener('click', () => openOv(true));
+      ovTime.addEventListener('click', closeOv);
+      ov.addEventListener('click', (e) => { if (e.target === ov) closeOv(); });
+    })();
+  </script>
+</body>
+</html>
