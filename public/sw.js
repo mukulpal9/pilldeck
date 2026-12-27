@@ -1,16 +1,16 @@
 'use strict';
 
-const CACHE_NAME = 'pilldeck-shell-v14';
+const CACHE_NAME = 'pilldeck-shell-v15';
 const ASSETS = [
   '/',
   '/manifest.json',
   '/logo.png',
   '/icon-192.png',
   '/icon-512.png',
-  '/shared/styles.css?v=17',
-  '/shared/icons.js?v=17',
-  '/deck/deck.css?v=17',
-  '/deck/deck.js?v=17',
+  '/shared/styles.css?v=18',
+  '/shared/icons.js?v=18',
+  '/deck/deck.css?v=18',
+  '/deck/deck.js?v=18',
 ];
 
 self.addEventListener('install', (event) => {
