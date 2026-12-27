@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pilldeck Studio</title>
+  <link rel="icon" type="image/png" href="/logo.png">
+  <link rel="stylesheet" href="/shared/styles.css?v=16">
+  <link rel="stylesheet" href="/studio/studio.css?v=16">
+</head>
+<body>
+  <div class="studio-app">
+    <!-- Top Header -->
+    <header class="studio-header">
+      <div class="brand">
+        <div class="brand-icon"><img src="/logo.png" alt="Pilldeck"></div>
+        <div>
+          <div class="brand-title">Pilldeck Studio</div>
+          <div class="brand-sub" id="saveStatus">All changes synced</div>
+        </div>
+      </div>
+
+      <div class="header-pills">
+        <button type="button" class="pill pill-btn" id="clientsPill" title="View connected devices">
+          <span class="pill-dot" id="clientsDot"></span>
+          <span id="clientsText">0 phones</span>
+        </button>
+        <div class="pill-anchor">
+          <button type="button" class="pill pill-btn" id="audioPill" title="Adjust PC volume & output">
+            <span id="audioIcon"></span>
+            <span id="audioText">--%</span>
+          </button>
+          <div id="volumePopover" class="hdr-popover" hidden>
+            <div class="popover-head">
+              <span>PC Volume</span>
+              <span id="popVolVal" class="popover-val">50%</span>
+            </div>
+            <input type="range" id="popVolSlider" class="pop-slider vol" min="0" max="100" value="50">
+            <div class="pop-presets">
+              <button type="button" class="chip" id="popMuteBtn">Mute</button>
+              <button type="button" class="chip" data-vol="25">25%</button>
+              <button type="button" class="chip" data-vol="50">50%</button>
+              <button type="button" class="chip" data-vol="75">75%</button>
+              <button type="button" class="chip" data-vol="100">100%</button>
+            </div>
+            <label class="field" style="margin-top:8px">
+              <span>Audio output device</span>
+              <select id="popOutputSelect"></select>
+            </label>
+          </div>
+        </div>
+        <div class="pill-anchor" id="brightPillWrap" hidden>
+          <button type="button" class="pill pill-btn" id="brightPill" title="Adjust PC screen brightness">
+            <span id="brightPillIcon"></span>
+            <span id="brightPillText">--%</span>
+          </button>
+          <div id="brightPopover" class="hdr-popover" hidden>
+            <div class="popover-head">
+              <span>Screen Brightness</span>
+              <span id="popBrightVal" class="popover-val">100%</span>
+            </div>
+            <input type="range" id="popBrightSlider" class="pop-slider bright" min="0" max="100" value="100">
+            <div class="pop-presets">
+              <button type="button" class="chip" data-bright="15">15%</button>
+              <button type="button" class="chip" data-bright="40">40%</button>
+              <button type="button" class="chip" data-bright="70">70%</button>
+              <button type="button" class="chip" data-bright="100">100%</button>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="pill pill-btn" id="obsPill" title="Configure OBS Studio WebSocket">
+          <span class="pill-dot" id="obsDot"></span>
+          <span id="obsPillText">OBS</span>
+        </button>
+        <button type="button" class="pill pill-btn" id="filesPill" title="Transfer files with phone">
+          <span id="filesPillIcon"></span>
+          <span>Files</span>
+        </button>
+      </div>
+
+      <div class="header-actions">
+        <div class="undo-group">
+          <button class="btn btn-ghost btn-icon-only" id="undoBtn" title="Undo (Ctrl+Z)" aria-label="Undo" disabled></button>
+          <button class="btn btn-ghost btn-icon-only" id="redoBtn" title="Redo (Ctrl+Y)" aria-label="Redo" disabled></button>
+        </div>
+        <button class="btn btn-ghost btn-icon-only" id="themeBtn" title="Toggle light/dark mode" aria-label="Toggle theme"></button>
+        <span class="header-divider"></span>
+        <button class="btn btn-ghost" id="exportBtn" title="Export backup JSON">Export</button>
+        <button class="btn btn-ghost" id="importBtn" title="Import backup JSON">Import</button>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+        <a class="btn btn-ghost" href="/" target="_blank" rel="noopener">Preview</a>
+        <button class="btn btn-primary" id="connectBtn">
+          <span id="qrBtnIcon"></span>
+          <span>Connect Phone</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 3-Column Workspace -->
+    <div class="studio-body">
+      <!-- Left Sidebar: Pages & Deck Settings -->
+      <aside class="sidebar">
+        <div class="panel-section">
+          <div class="section-head">
+            <span>Pages</span>
+            <div style="display:flex;gap:5px">
+              <button class="btn-mini btn-mini-purple" id="addStreamerKitBtn" title="Add ready-made Streamer page">+ Streamer</button>
+              <button class="btn-mini" id="addPageBtn">+ Page</button>
+            </div>
+          </div>
+          <div id="pagesList" class="pages-list"></div>
+        </div>
+
+        <div class="panel-section" id="pageSettingsSection">
+          <div class="section-head">
+            <span>Selected Page</span>
+          </div>
+          <label class="field">
+            <span>Page name</span>
+            <input type="text" id="pageNameInput" maxlength="32">
+          </label>
+          <div class="field-row">
+            <label class="field">
+              <span>Columns</span>
+              <select id="pageColsSelect">
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+                <option value="6">6</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Rows</span>
+              <select id="pageRowsSelect">
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+                <option value="6">6</option>
+              </select>
+            </label>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-ghost btn-sm" id="dupPageBtn">Duplicate</button>
+            <button class="btn btn-danger btn-sm" id="delPageBtn">Delete</button>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <div class="section-head">
+            <span>Deck Settings</span>
+          </div>
+          <label class="field">
+            <span>Deck title</span>
+            <input type="text" id="deckNameInput" maxlength="48">
+          </label>
+          <label class="toggle-row">
+            <span>Show volume slider</span>
+            <input type="checkbox" id="showVolumeToggle">
+          </label>
+          <label class="toggle-row">
+            <span>Show brightness slider</span>
+            <input type="checkbox" id="showBrightnessToggle">
+          </label>
+          <label class="toggle-row">
+            <span>Haptic vibration</span>
+            <input type="checkbox" id="hapticsToggle">
+          </label>
+          <label class="toggle-row">
+            <span>Require Wi-Fi PIN</span>
+            <input type="checkbox" id="requirePinToggle">
+          </label>
+        </div>
+      </aside>
+
+      <!-- Center Stage: Interactive Deck Grid -->
+      <main id="canvasStage" class="canvas-stage">
+        <div class="canvas-toolbar">
+          <button type="button" class="btn btn-accent btn-sm" id="addCustomBtn">
+            <span id="addCustomBtnIcon"></span>
+            <span>Add Button</span>
+          </button>
+          <div class="canvas-hint">Click to edit &bull; Drag to edges to move pages</div>
+        </div>
+        <div class="canvas-frame-row">
+          <button type="button" id="dragEdgePrev" class="drag-edge-zone drag-edge-left" title="Previous page (or drag a button here)">
+            <span class="drag-edge-arrow">‹</span>
+            <span id="dragEdgePrevLabel" class="drag-edge-label">Prev</span>
+            <div class="drag-edge-progress"></div>
+          </button>
+
+          <div class="phone-frame">
+            <div class="phone-topbar">
+              <span class="phone-dot"></span>
+              <span id="canvasPageTitle">Main Deck</span>
+              <span class="phone-spacer"></span>
+              <span id="canvasPageCount" class="phone-page-count">1 / 2</span>
+            </div>
+            <div id="canvasVolumeStrip" class="phone-ctrl-strip">
+              <span class="phone-ctrl-badge vol" id="canvasVolIcon"></span>
+              <div class="phone-ctrl-track"><div id="canvasVolFill" class="vol"></div></div>
+              <span id="canvasVolText" class="phone-ctrl-val">50%</span>
+            </div>
+            <div id="canvasBrightStrip" class="phone-ctrl-strip">
+              <span class="phone-ctrl-badge bright" id="canvasBrightIcon"></span>
+              <div class="phone-ctrl-track"><div id="canvasBrightFill" class="bright"></div></div>
+              <span id="canvasBrightText" class="phone-ctrl-val">100%</span>
+            </div>
+            <div id="studioGrid" class="studio-grid"></div>
+          </div>
+
+          <button type="button" id="dragEdgeNext" class="drag-edge-zone drag-edge-right" title="Next page (or drag a button here)">
+            <span class="drag-edge-arrow">›</span>
+            <span id="dragEdgeNextLabel" class="drag-edge-label">Next</span>
+            <div class="drag-edge-progress"></div>
+          </button>
+        </div>
+        <div id="dragAnchor" class="drag-anchor" aria-hidden="true"></div>
+      </main>
+
+      <!-- Right Inspector: Button Editor -->
+      <aside class="inspector">
+        <div id="inspectorEmpty" class="inspector-empty">
+          <div class="empty-icon" id="emptyIcon"></div>
+          <h3>Select a button slot</h3>
+          <p>Click any key on the deck preview to customize its icon, color, and Windows action — or click <strong>+ Add Button</strong>.</p>
+        </div>
+
+        <div id="inspectorContent" class="inspector-content" hidden>
+          <div class="inspector-head">
+            <span id="inspectorTitle">Edit Button</span>
+            <span class="slot-badge" id="slotBadge">Slot 1</span>
+          </div>
+
+          <div class="preview-strip">
+            <div id="btnPreviewSlot" class="preview-key-wrap"></div>
+            <div class="preview-actions">
+              <button class="btn btn-save btn-sm" id="saveBtnInspector">Save Button</button>
+              <button class="btn btn-secondary btn-sm" id="testActionBtn">Test on PC</button>
+              <div class="btn-row">
+                <button class="btn btn-ghost btn-sm" id="dupBtnBtn">Copy</button>
+                <button class="btn btn-danger btn-sm" id="deleteBtnBtn">Clear</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <label class="field">
+              <span>Label</span>
+              <input type="text" id="btnLabel" maxlength="40" placeholder="Play / Pause">
+            </label>
+            <label class="field">
+              <span>Subtitle</span>
+              <input type="text" id="btnSubtitle" maxlength="40" placeholder="Optional">
+            </label>
+          </div>
+
+          <!-- Appearance -->
+          <div class="sub-box">
+            <div class="sub-title">Style & Color</div>
+            <div class="segmented" id="styleSegment">
+              <button type="button" data-style="filled">Filled</button>
+              <button type="button" data-style="glow">Tint</button>
+              <button type="button" data-style="outline">Outline</button>
+            </div>
+            <div class="color-row" id="colorSwatches"></div>
+          </div>
+
+          <!-- Icon Picker -->
+          <div class="sub-box">
+            <div class="sub-title-row">
+              <span class="sub-title">Icon</span>
+              <div class="mini-tabs" id="iconTabs">
+                <button type="button" data-tab="apps" class="active">Apps</button>
+                <button type="button" data-tab="svg">Icons</button>
+                <button type="button" data-tab="emoji">Emoji</button>
+                <button type="button" data-tab="image">Image</button>
+              </div>
+            </div>
+
+            <div id="iconTabApps">
+              <input type="text" id="appIconSearch" class="compact-input" placeholder="Search apps (YouTube, Spotify...)">
+              <div id="appIconGrid" class="icon-grid app-icon-grid"></div>
+            </div>
+
+            <div id="iconTabSvg" hidden>
+              <input type="text" id="iconSearch" class="compact-input" placeholder="Search icons...">
+              <div id="svgIconGrid" class="icon-grid"></div>
+            </div>
+
+            <div id="iconTabEmoji" hidden>
+              <div class="field-row">
+                <input type="text" id="customEmojiInput" class="compact-input" maxlength="8" placeholder="Paste any emoji">
+                <button type="button" class="btn btn-ghost btn-sm" id="applyEmojiBtn">Use</button>
+              </div>
+              <div id="emojiGrid" class="icon-grid emoji-grid"></div>
+            </div>
+
+            <div id="iconTabImage" hidden>
+              <div class="upload-row">
+                <button type="button" class="btn btn-secondary btn-sm" id="uploadImageBtn">Choose Image</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="clearImageBtn">Remove</button>
+                <input type="file" id="iconImageInput" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
+              </div>
+              <p class="help-text">Images are resized automatically (max 160×160) for instant phone loading.</p>
+            </div>
+          </div>
+
+          <!-- Action Editor -->
+          <div class="sub-box">
+            <div class="sub-title">Action</div>
+            <label class="field">
+              <span>Action type</span>
+              <select id="actionTypeSelect">
+                <option value="media">Media Key / Volume</option>
+                <option value="audio_output">Audio Output (Speakers / Headphones)</option>
+                <option value="obs">OBS Studio Control</option>
+                <option value="hotkey">Keyboard Hotkey</option>
+                <option value="launch">Launch App, Folder, or URL</option>
+                <option value="text">Type Text Snippet</option>
+                <option value="macro">Macro Sequence</option>
+                <option value="page">Switch Deck Page</option>
+                <option value="clock">Clock / Stopwatch (OLED)</option>
+                <option value="screensaver">Lofi Screensaver</option>
+                <option value="none">None (Visual only)</option>
+              </select>
+            </label>
+            <div id="actionFields"></div>
+            <label class="toggle-row" style="margin-top:8px;padding-top:8px;border-top:2px dashed var(--bg-canvas-dot)">
+              <span>Safety confirm (tap twice)</span>
+              <input type="checkbox" id="btnConfirmToggle">
+            </label>
+          </div>
+
+          <button type="button" class="btn btn-save save-bottom-btn" id="saveBtnBottom">Save Changes</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Connected Devices Modal -->
+  <div id="devicesModal" class="modal-overlay" hidden>
+    <div class="modal-card modal-card-narrow">
+      <div class="modal-head">
+        <h2>Connected Devices</h2>
+        <button class="btn-icon-close" id="closeDevicesBtn" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="devicesList" class="devices-list"></div>
+        <div class="devices-footer">
+          <button type="button" class="btn btn-primary btn-sm" id="openQrFromDevicesBtn">Pair Another Phone</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="refreshDevicesBtn">Refresh</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Connect Phone QR Modal -->
+  <div id="connectModal" class="modal-overlay" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>Connect Your Phone</h2>
+        <button class="btn-icon-close" id="closeConnectBtn" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="qr-layout">
+          <div class="qr-box">
+            <img id="qrImage" alt="Scan with phone camera" hidden>
+            <div id="qrStatus" class="qr-status">Generating QR code...</div>
+            <div class="qr-caption">Scan with your phone camera</div>
+          </div>
+          <div class="connect-details">
+            <p class="help-text" style="margin-top:0">Make sure your phone and PC are on the <strong>same Wi-Fi network</strong>.</p>
+
+            <label class="field">
+              <span>Network adapter / IP</span>
+              <select id="hostSelect"></select>
+            </label>
+
+            <label class="field">
+              <span>Deck URL</span>
+              <div class="copy-row">
+                <input type="text" id="deckUrlInput" readonly>
+                <button class="btn btn-secondary btn-sm" id="copyUrlBtn">Copy</button>
+              </div>
+            </label>
+
+            <div class="pin-box" id="pinInfoBox">
+              <div>
+                <div class="pin-box-label">Pairing PIN</div>
+                <div class="pin-box-value" id="pinCodeValue">----</div>
+              </div>
+              <button class="btn btn-ghost btn-sm" id="regenPinBtn">New PIN</button>
+            </div>
+
+            <div class="tip-box">
+              <strong>Can't connect on phone?</strong>
+              <p>Allow Node.js / port <span id="fwPort">3840</span> in Windows Firewall by running this in Admin PowerShell:</p>
+              <div class="copy-row">
+                <input type="text" id="fwCmdInput" readonly>
+                <button class="btn btn-ghost btn-sm" id="copyFwBtn">Copy</button>
+              </div>
+            </div>
+
+            <div class="tip-box tip-install">
+              <strong>Make it feel like a native app:</strong>
+              <span>iPhone Safari → Share → <em>Add to Home Screen</em>. Android Chrome → Menu (⋮) → <em>Install app</em>.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Add Custom Button Modal -->
+  <div id="addBtnModal" class="modal-overlay" hidden>
+    <div class="modal-card modal-card-narrow">
+      <div class="modal-head">
+        <h2>Add Custom Button</h2>
+        <button class="btn-icon-close" id="closeAddBtnModal" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="quick-type-grid" id="quickTypeGrid">
+          <button type="button" class="quick-type-tile active" data-kind="app">
+            <span class="qt-icon" data-icon="rocket"></span>
+            <span>Open App</span>
+          </button>
+          <button type="button" class="quick-type-tile" data-kind="url">
+            <span class="qt-icon" data-icon="globe"></span>
+            <span>Website</span>
+          </button>
+          <button type="button" class="quick-type-tile" data-kind="hotkey">
+            <span class="qt-icon" data-icon="keyboard"></span>
+            <span>Hotkey</span>
+          </button>
+          <button type="button" class="quick-type-tile" data-kind="media">
+            <span class="qt-icon" data-icon="volume-2"></span>
+            <span>Media</span>
+          </button>
+          <button type="button" class="quick-type-tile" data-kind="text">
+            <span class="qt-icon" data-icon="type"></span>
+            <span>Type Text</span>
+          </button>
+          <button type="button" class="quick-type-tile" data-kind="folder">
+            <span class="qt-icon" data-icon="folder"></span>
+            <span>Folder</span>
+          </button>
+          <button type="button" class="quick-type-tile" data-kind="audio_output">
+            <span class="qt-icon" data-icon="headphones"></span>
+            <span>Audio Out</span>
+          </button>
+          <button type="button" class="quick-type-tile" data-kind="clock">
+            <span class="qt-icon" data-icon="clock"></span>
+            <span>Clock</span>
+          </button>
+        </div>
+
+        <form id="quickAddForm" class="quick-add-form">
+          <label class="field">
+            <span>Button label</span>
+            <input type="text" id="qaLabel" maxlength="40" placeholder="e.g. Discord, YouTube, Mute Mic" required>
+          </label>
+
+          <div id="qaDynamicField"></div>
+
+          <div class="field">
+            <span>Color</span>
+            <div class="color-row" id="qaColors"></div>
+          </div>
+
+          <div class="quick-add-footer">
+            <span class="help-text" id="qaSlotHint" style="margin:0">Adds to first empty slot (or creates a new page if full).</span>
+            <div class="quick-add-btns">
+              <button type="button" class="btn btn-ghost" id="cancelAddBtn">Cancel</button>
+              <button type="submit" class="btn btn-save">Save & Add</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- OBS Studio Settings Modal -->
+  <div id="obsModal" class="modal-overlay" hidden>
+    <div class="modal-card modal-card-narrow">
+      <div class="modal-head">
+        <h2>OBS Studio Connection</h2>
+        <button class="btn-icon-close" id="closeObsBtn" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="help-text" style="margin-top:0;margin-bottom:12px">In OBS Studio, open <strong>Tools → WebSocket Server Settings</strong>, enable it, and copy the port &amp; password below.</p>
+        <form id="obsForm" class="quick-add-form">
+          <label class="toggle-row">
+            <span>Enable live OBS integration</span>
+            <input type="checkbox" id="obsEnabledToggle">
+          </label>
+          <div class="field-row">
+            <label class="field">
+              <span>Host</span>
+              <input type="text" id="obsHostInput" placeholder="127.0.0.1">
+            </label>
+            <label class="field">
+              <span>Port</span>
+              <input type="number" id="obsPortInput" min="1" max="65535" value="4455">
+            </label>
+          </div>
+          <label class="field">
+            <span>WebSocket password (optional)</span>
+            <input type="text" id="obsPasswordInput" placeholder="Leave blank if auth is disabled">
+          </label>
+          <div id="obsStatusBox" class="tip-box">Status: Disabled</div>
+          <div class="quick-add-btns" style="justify-content:flex-end">
+            <button type="button" class="btn btn-ghost" id="obsCancelBtn">Close</button>
+            <button type="submit" class="btn btn-save">Save &amp; Connect</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- File Transfer Modal -->
+  <div id="filesModal" class="modal-overlay" hidden>
+    <div class="modal-card modal-card-narrow">
+      <div class="modal-head">
+        <h2>File Transfer (Phone ↔ PC)</h2>
+        <button class="btn-icon-close" id="closeFilesBtn" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="studioDropzone" class="transfer-dropzone">
+          <strong>Drop files here</strong> or click to send to your phone
+          <input type="file" id="studioFileInput" multiple hidden>
+        </div>
+        <div id="studioUploadStatus" class="tip-box" style="margin-top:10px" hidden></div>
+        <div id="studioFilesList" class="devices-list" style="margin-top:12px"></div>
+        <div class="devices-footer">
+          <button type="button" class="btn btn-accent btn-sm" id="openTransferFolderBtn">Open Folder</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="refreshStudioFilesBtn">Refresh</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Studio Toast -->
+  <div id="studioToast" class="studio-toast" hidden></div>
+
+  <script src="/shared/icons.js?v=14"></script>
+  <script src="/studio/studio.js?v=14"></script>
+</body>
+</html>

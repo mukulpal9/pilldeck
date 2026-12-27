@@ -1,0 +1,12 @@
+# Dependencies
+node_modules/
+
+# Personal config, pairing PIN, OBS password, and custom buttons
+config/deck-config.json
+config/*.tmp
+
+# Logs & OS junk
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini

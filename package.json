@@ -1,0 +1,17 @@
+{
+  "name": "pilldeck",
+  "version": "1.0.0",
+  "description": "Local Wi-Fi phone Stream Deck PWA for Windows with Neobrutalist visual editor, OBS WebSocket v5, Audio Output Switcher, OLED Clock, Lofi Screensaver, and File Transfer",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "ws": "^8.18.3"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "license": "MIT"
+}

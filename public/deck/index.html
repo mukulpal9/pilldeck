@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f0df">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Pilldeck">
+  <title>Pilldeck</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/png" href="/logo.png">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <link rel="stylesheet" href="/shared/styles.css?v=17">
+  <link rel="stylesheet" href="/deck/deck.css?v=17">
+</head>
+<body>
+  <div id="app" class="deck-shell">
+    <!-- Top Compact Status Bar -->
+    <header class="deck-topbar">
+      <div class="topbar-left">
+        <span id="connDot" class="status-dot" title="Connection status"></span>
+        <span id="pageTitle" class="page-title">Pilldeck</span>
+      </div>
+
+      <div id="pageDots" class="page-dots" role="tablist" aria-label="Deck pages"></div>
+
+      <div class="topbar-right">
+        <button id="themeBtn" class="icon-btn" title="Toggle light/dark mode" aria-label="Toggle theme"></button>
+        <button id="wakeBtn" class="icon-btn" title="Keep screen awake" aria-label="Keep screen awake"></button>
+        <button id="fsBtn" class="icon-btn" title="Fullscreen" aria-label="Fullscreen"></button>
+      </div>
+    </header>
+
+    <!-- One-Click Quick Modes Strip: Clock | Screensaver | File Transfer -->
+    <div class="quick-modes-strip">
+      <button type="button" id="clockBtn" class="quick-mode-pill">
+        <span class="qm-icon" id="clockBtnIcon"></span>
+        <span>Clock</span>
+      </button>
+      <button type="button" id="saverBtn" class="quick-mode-pill qm-saver">
+        <span class="qm-icon" id="saverBtnIcon"></span>
+        <span>Screensaver</span>
+      </button>
+      <button type="button" id="filesBtn" class="quick-mode-pill qm-files">
+        <span class="qm-icon" id="filesBtnIcon"></span>
+        <span>Files</span>
+      </button>
+    </div>
+
+    <!-- Live Synced Sliders (Volume + Brightness) -->
+    <section id="slidersWrap" class="sliders-wrap">
+      <div id="volumeBar" class="control-bar" hidden>
+        <button id="muteBtn" class="ctrl-icon-btn" aria-label="Toggle mute"></button>
+        <div class="ctrl-slider-wrap">
+          <input id="volumeSlider" type="range" min="0" max="100" value="50" aria-label="System volume">
+          <div id="volumeFill" class="ctrl-fill vol-fill"></div>
+        </div>
+        <span id="volumeLabel" class="ctrl-label">50%</span>
+      </div>
+
+      <div id="brightnessBar" class="control-bar" hidden>
+        <div class="ctrl-icon-static bright-icon" id="brightIcon" aria-hidden="true"></div>
+        <div class="ctrl-slider-wrap">
+          <input id="brightnessSlider" type="range" min="0" max="100" value="100" aria-label="Screen brightness">
+          <div id="brightnessFill" class="ctrl-fill bright-fill"></div>
+        </div>
+        <span id="brightnessLabel" class="ctrl-label">100%</span>
+      </div>
+    </section>
+
+    <!-- Main Button Grid -->
+    <main id="gridWrap" class="grid-wrap">
+      <div id="deckGrid" class="deck-grid"></div>
+    </main>
+
+    <!-- Connection Lost Toast -->
+    <div id="offlineBanner" class="offline-banner" hidden>
+      <span class="pulse-dot"></span>
+      <span>Reconnecting to PC...</span>
+    </div>
+
+    <!-- Toast message -->
+    <div id="toast" class="toast" hidden></div>
+
+    <!-- OLED Fullscreen Clock & Stopwatch Overlay -->
+    <div id="clockOverlay" class="oled-overlay" hidden>
+      <div class="oled-chrome oled-top">
+        <div class="oled-mode-toggle" role="tablist" aria-label="Clock mode">
+          <button type="button" id="oledTabClock" class="oled-pill active" data-mode="clock">Clock</button>
+          <button type="button" id="oledTabStopwatch" class="oled-pill" data-mode="stopwatch">Stopwatch</button>
+        </div>
+        <button type="button" id="oledCloseBtn" class="oled-close-btn" aria-label="Close clock">&times;</button>
+      </div>
+
+      <!-- Clock View -->
+      <div id="oledClockView" class="oled-stage">
+        <div id="oledClockTimeWrap" class="oled-time-wrap oled-time-exit" title="Tap time to return to Main Deck">
+          <span id="oledTime" class="oled-digits oled-clock-digits">00:00:00</span>
+          <span id="oledAmPm" class="oled-ampm" hidden>AM</span>
+        </div>
+        <div id="oledDate" class="oled-date">Sun, Dec 27</div>
+        <div class="oled-chrome oled-clock-controls">
+          <button type="button" id="oledFormatBtn" class="oled-ctrl-btn">12H</button>
+          <button type="button" id="oledSecToggleBtn" class="oled-ctrl-btn active">Sec</button>
+        </div>
+      </div>
+
+      <!-- Stopwatch View -->
+      <div id="oledStopwatchView" class="oled-stage" hidden>
+        <div id="oledSwTimeWrap" class="oled-time-wrap oled-time-exit" title="Tap time to return to Main Deck">
+          <span id="swDigits" class="oled-digits oled-sw-digits">00:00</span>
+          <span id="swMillis" class="oled-millis">.00</span>
+        </div>
+        <div class="oled-sw-controls">
+          <button type="button" id="swStartBtn" class="oled-ctrl-btn oled-primary">Start</button>
+          <button type="button" id="swLapBtn" class="oled-ctrl-btn" disabled>Lap</button>
+          <button type="button" id="swResetBtn" class="oled-ctrl-btn" disabled>Reset</button>
+        </div>
+        <div id="swLaps" class="oled-laps" hidden></div>
+      </div>
+
+      <div class="oled-chrome oled-hint">Tap screen to hide/show controls</div>
+    </div>
+
+    <!-- Relaxed Lofi Fullscreen Screensaver -->
+    <div id="saverOverlay" class="saver-overlay" hidden>
+      <div id="saverBackdrop" class="saver-backdrop scene-rain"></div>
+      <img id="saverCustomImg" class="saver-media" alt="" hidden>
+      <video id="saverCustomVideo" class="saver-media" autoplay loop muted playsinline hidden></video>
+      <canvas id="saverCanvas" class="saver-canvas"></canvas>
+      <div class="saver-vignette"></div>
+
+      <!-- Optional floating cozy clock (tap to return to Main Deck) -->
+      <div id="saverClock" class="saver-clock" title="Tap to return to Main Deck">
+        <div id="saverTime" class="saver-time">00:00</div>
+        <div id="saverDate" class="saver-date">Sun, Dec 27</div>
+      </div>
+
+      <!-- Subtle top/bottom controls (tap background to hide/show) -->
+      <div class="saver-chrome saver-top">
+        <span id="saverSceneTitle" class="saver-title">Lofi Rain</span>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button type="button" id="saverFitBtn" class="oled-ctrl-btn saver-sm-btn" title="Toggle Fill / Fit">Fill</button>
+          <button type="button" id="saverClockToggle" class="oled-ctrl-btn saver-sm-btn active">Clock</button>
+          <button type="button" id="saverFsBtn" class="oled-ctrl-btn saver-icon-btn" title="Toggle Fullscreen" aria-label="Toggle Fullscreen"></button>
+          <button type="button" id="saverCloseBtn" class="oled-close-btn" aria-label="Close screensaver">&times;</button>
+        </div>
+      </div>
+
+      <div class="saver-chrome saver-bottom">
+        <div id="saverStrip" class="saver-strip"></div>
+        <button type="button" id="saverUploadBtn" class="oled-ctrl-btn saver-upload-btn">+ Gallery</button>
+        <input type="file" id="saverFileInput" accept="image/*,video/mp4,video/webm" hidden>
+      </div>
+    </div>
+
+    <!-- Phone <-> PC File Transfer Overlay -->
+    <div id="filesOverlay" class="files-overlay" hidden>
+      <div class="files-card">
+        <div class="files-head">
+          <h2>File Transfer</h2>
+          <button type="button" id="filesCloseBtn" class="btn-icon-close" aria-label="Close">&times;</button>
+        </div>
+        <div class="files-body">
+          <div class="files-upload-row">
+            <button type="button" id="phoneUploadBtn" class="files-send-btn">Send File to PC</button>
+            <button type="button" id="phoneRefreshFilesBtn" class="files-mini-btn">Refresh</button>
+            <input type="file" id="phoneFileInput" multiple hidden>
+          </div>
+          <div id="phoneUploadStatus" class="files-status" hidden></div>
+          <div id="phoneFilesList" class="files-list"></div>
+          <p class="files-hint">Saved on your PC in <strong>Downloads\Pilldeck</strong> (max 150 MB per file).</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- PIN Pairing Modal -->
+    <div id="pinModal" class="pin-overlay" hidden>
+      <div class="pin-card">
+        <div class="pin-logo"><img src="/logo.png" alt="Pilldeck"></div>
+        <h1 id="pinDeckTitle">Pilldeck</h1>
+        <p class="pin-subtitle">Enter the pairing PIN shown in Pilldeck Studio on your PC, or scan the QR code.</p>
+        <form id="pinForm" class="pin-form">
+          <input id="pinInput" type="tel" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="••••" required>
+          <button type="submit" class="pin-submit">Connect</button>
+        </form>
+        <div id="pinError" class="pin-error" hidden></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/shared/icons.js?v=17"></script>
+  <script src="/deck/deck.js?v=17"></script>
+</body>
+</html>

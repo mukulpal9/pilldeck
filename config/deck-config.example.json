@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "settings": {
+    "deckName": "Pilldeck",
+    "showVolumeBar": true,
+    "showBrightnessBar": true,
+    "haptics": true,
+    "requirePin": true,
+    "pin": "000000",
+    "preferredHost": null,
+    "obs": {
+      "enabled": false,
+      "host": "127.0.0.1",
+      "port": 4455,
+      "password": ""
+    }
+  },
+  "pages": [
+    {
+      "id": "page-main",
+      "name": "Main Deck",
+      "columns": 3,
+      "rows": 4,
+      "buttons": []
+    }
+  ]
+}
